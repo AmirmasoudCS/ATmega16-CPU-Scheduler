@@ -3,6 +3,7 @@
 Usage: python tools/gantt.py log.txt [ticks]
 """
 import sys
+from pathlib import Path
 
 import matplotlib.pyplot as plt
 
@@ -25,4 +26,8 @@ ax.invert_yaxis()
 ax.set_xlabel("Tick (10 ms)")
 ax.set_title(path)
 plt.tight_layout()
-plt.savefig(path.rsplit(".", 1)[0] + ".png", dpi=150)
+out_dir = Path(__file__).resolve().parent.parent / "docs" / "gantt"
+out_dir.mkdir(parents=True, exist_ok=True)
+out_file = out_dir / (Path(path).stem + ".png")
+plt.savefig(out_file, dpi=150)
+print(f"Saved {out_file}")
