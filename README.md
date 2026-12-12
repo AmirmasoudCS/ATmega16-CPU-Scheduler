@@ -40,6 +40,32 @@ Each task repeats a cycle of work and sleep, so one work phase counts as one CPU
 
 All tasks are ready at startup and are queued in the order 3, 2, 1.
 
+## Gantt Charts
+
+Each chart shows which task owned the CPU on each 10 ms tick, taken from the UART log of a Proteus run.
+
+### Round Robin
+
+![Round Robin Gantt chart](docs/gantt/round_robin.png)
+
+### First Come, First Served
+
+![FCFS Gantt chart](docs/gantt/fcfs.png)
+
+### Shortest Job First
+
+![SJF Gantt chart](docs/gantt/sjf.png)
+
+### Shortest Remaining Time First
+
+![SRTF Gantt chart](docs/gantt/srtf.png)
+
+### Preemptive Priority
+
+![Priority Gantt chart](docs/gantt/priority.png)
+
+The raw logs are in [`logs/`](logs).
+
 ## Features
 
 - **Modular policies:** each algorithm lives in its own file behind a shared interface (`scheduling_policy.h`).
@@ -49,7 +75,9 @@ All tasks are ready at startup and are queued in the order 3, 2, 1.
 - **Three tasks:** each task does some work, lights its LED, then sleeps for a number of ticks.
 - **Task blocking:** a task can sleep for a given number of ticks and is woken up automatically.
 - **Idle task:** runs only when no other task is ready, and is the only code that updates the LCD.
-- **LCD monitor with 5 pages:** switch between them with the NEXT and PREVIOUS buttons (INT0 / INT1).
+- **Timing metrics:** average waiting, turnaround and response time for each task.
+- **UART execution log:** the owner of every tick is sent over serial and can be plotted as a Gantt chart.
+- **LCD monitor with 8 pages:** switch between them with the NEXT and PREVIOUS buttons (INT0 / INT1).
 
 ## LCD Pages
 
@@ -60,6 +88,11 @@ All tasks are ready at startup and are queued in the order 3, 2, 1.
 | 3 | Scheduler statistics: total ticks and context switches |
 | 4 | Configuration: active policy (and quantum for Round Robin) |
 | 5 | Stack usage of each process (bytes) |
+| 6 | Average waiting time of tasks 1–3 (ticks) |
+| 7 | Average turnaround time of tasks 1–3 (ticks) |
+| 8 | Average response time of tasks 1–3 (ticks) |
+
+Each work phase counts as one job. Waiting is turnaround minus the ticks the job ran, and response is the time from becoming ready to first getting the CPU.
 
 The screenshots below show the Round Robin build.
 
@@ -85,6 +118,7 @@ The project targets the **ATmega16** at **8 MHz**.
 | LCD D4–D7 | PB2–PB5 |
 | NEXT button | PD2 / INT0 |
 | PREVIOUS button | PD3 / INT1 |
+| Virtual Terminal RXD | PD1 / TXD |
 
 - Buttons connect the pin to **ground**. The internal pull-up resistors are used.
 - LCD RW must be connected to ground.
@@ -97,7 +131,9 @@ The project targets the **ATmega16** at **8 MHz**.
 ```text
 📁
 ├── 📁 docs
+│   ├── 📁 gantt
 │   └── 📁 images
+├── 📁 logs
 ├── 📁 simulation
 │   └── 📄 Scheduler.pdsprj
 ├── 📁 src
@@ -110,8 +146,12 @@ The project targets the **ATmega16** at **8 MHz**.
 │   │   ├── 📄 lcd.c
 │   │   ├── 📄 lcd.h
 │   │   ├── 📄 timer.c
-│   │   └── 📄 timer.h
+│   │   ├── 📄 timer.h
+│   │   ├── 📄 uart.c
+│   │   └── 📄 uart.h
 │   ├── 📁 kernel
+│   │   ├── 📄 metrics.c
+│   │   ├── 📄 metrics.h
 │   │   ├── 📄 process.c
 │   │   ├── 📄 process.h
 │   │   ├── 📄 queue.c
@@ -132,6 +172,8 @@ The project targets the **ATmega16** at **8 MHz**.
 │   │   ├── 📄 task2.c
 │   │   └── 📄 task3.c
 │   └── 📄 main.c
+├── 📁 tools
+│   └── 📄 gantt.py
 ├── ⚖️ LICENSE
 ├── 📄 Makefile
 ├── 📘 README.md
@@ -141,9 +183,9 @@ The project targets the **ATmega16** at **8 MHz**.
 
 ## Installation
 
-You need the AVR-GCC toolchain (with AVR-libc), GNU Make, Git to clone the repository, and Proteus to run the simulation.
+You need the AVR-GCC toolchain (with AVR-libc), GNU Make, Git to clone the repository, and Proteus to run the simulation. Python 3 with Matplotlib is only needed to draw Gantt charts.
 
-The firmware is built with the AVR-GCC toolchain and GNU Make. The steps below are for **Windows with MSYS2 UCRT64**.
+The steps below are for **Windows with MSYS2 UCRT64**.
 
 ### 1. Install MSYS2
 
@@ -228,6 +270,20 @@ To change the Round Robin quantum, edit `RR_QUANTUM_TICKS` in `src/policies/roun
 4. Start the simulation.
 
 The three LEDs show the tasks working and sleeping. The LCD shows scheduler and process information. Use the **NEXT** and **PREVIOUS** buttons to move between pages.
+
+## Generating Gantt Charts
+
+1. In Proteus, add a **Virtual Terminal** (Virtual Instruments Mode) and connect its **RXD** to **PD1**.
+2. Set it to **9600** baud, 8 data bits, no parity, 1 stop bit.
+3. Run the simulation from the start, pause it, and copy the terminal text into a file such as `logs/sjf.txt`. In the log, `1`–`3` are the tasks and `.` is idle.
+4. From the project folder, in PowerShell or any terminal with Python:
+
+```powershell
+python -m pip install matplotlib
+python tools/gantt.py logs/sjf.txt
+```
+
+The chart is saved as `docs/gantt/sjf.png`. It shows the first 200 ticks; add a number after the file name to change that, for example `python tools/gantt.py logs/sjf.txt 500`.
 
 ## Troubleshooting
 
