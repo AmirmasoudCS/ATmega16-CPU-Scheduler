@@ -17,7 +17,8 @@ path = sys.argv[1]
 limit = int(sys.argv[2]) if len(sys.argv) > 2 else 200
 
 with open(path, encoding="utf-8", errors="ignore") as f:
-    text = f.read()
+    # "@...;" lines are timing reports (see compare.py), not ticks
+    text = re.sub(r"@[^;]*;", "", f.read())
 
 # [before first header, name, slots, name, slots, ...]
 parts = re.split(r"#(?:([A-Z][^;\r\n]*);)?", text)

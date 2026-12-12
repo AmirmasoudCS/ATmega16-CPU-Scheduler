@@ -1,4 +1,5 @@
 #include "scheduling_policy.h"
+#include "../hardware/uart.h"
 
 #include <string.h>
 #include <avr/io.h>
@@ -61,6 +62,7 @@ void Policy_PollButton(void)
     switched = SWITCH_MAGIC;
 
     cli();
+    Uart_LogReport();       /* results of the run that is ending */
     wdt_enable(WDTO_15MS);
 
     while (1)
