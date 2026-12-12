@@ -113,6 +113,7 @@ uint8_t *Scheduler_Tick(uint8_t *current_sp)
         return current_sp;
 
     current->saved_sp = current_sp;
+    Policy_PollButton();
 
     tick_count++;
     SchedulerStats_OnTick(current->pid);
