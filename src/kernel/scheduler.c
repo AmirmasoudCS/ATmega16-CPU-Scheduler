@@ -2,7 +2,7 @@
 
 #include "queue.h"
 #include "scheduler_stats.h"
-#include "../policies/round_robin.h"
+#include "../policies/scheduling_policy.h"
 #include "../hardware/timer.h"
 #include "../hardware/context_switch.h"
 
@@ -53,7 +53,7 @@ void Scheduler_Start(void)
 {
     cli();
 
-    ProcessControlBlock *first = Queue_Dequeue(&ready_queue);
+    ProcessControlBlock *first = Policy_SelectNext(&ready_queue);
 
     if (first == NULL)
         first = idle_process;
@@ -68,7 +68,7 @@ void Scheduler_Start(void)
     first->state = PROCESS_RUNNING;
     current_process = first;
     SchedulerStats_OnDispatch(first->pid, first != idle_process);
-    RoundRobin_ResetQuantum();
+    Policy_OnDispatch();
 
     Timer_Init();
     Timer_Start();
@@ -110,6 +110,9 @@ uint8_t *Scheduler_Tick(uint8_t *current_sp)
     SchedulerStats_OnTick(current->pid);
     Scheduler_WakeSleepers();
 
+    if (current->state == PROCESS_RUNNING && current->burst_run < UINT16_MAX)
+        current->burst_run++;
+
     if (current->state != PROCESS_RUNNING)
     {
         /* The task blocked itself (or was woken in this very tick). */
@@ -120,14 +123,9 @@ uint8_t *Scheduler_Tick(uint8_t *current_sp)
         /* Idle gives way as soon as anything is ready. */
         switch_needed = !Queue_IsEmpty(&ready_queue);
     }
-    else if (RoundRobin_OnTick())
-    {
-        /* Quantum used up: switch only if somebody else is waiting. */
-        switch_needed = !Queue_IsEmpty(&ready_queue);
-    }
     else
     {
-        switch_needed = 0;
+        switch_needed = Policy_ShouldPreempt(current, &ready_queue);
     }
 
     if (!switch_needed)
@@ -141,7 +139,7 @@ uint8_t *Scheduler_Tick(uint8_t *current_sp)
             Queue_Enqueue(&ready_queue, current);
     }
 
-    next = Queue_Dequeue(&ready_queue);
+    next = Policy_SelectNext(&ready_queue);
 
     if (next == NULL)
         next = idle_process;
@@ -151,7 +149,7 @@ uint8_t *Scheduler_Tick(uint8_t *current_sp)
     if (next != current)
         SchedulerStats_OnDispatch(next->pid, next != idle_process);
 
-    RoundRobin_ResetQuantum();
+    Policy_OnDispatch();
     current_process = next;
 
     return Scheduler_Finish(next, next->saved_sp);
@@ -175,6 +173,7 @@ void Scheduler_Delay(uint16_t ticks)
 
     self->wakeup_tick = tick_count + ticks;
     self->state = PROCESS_BLOCKED;
+    self->burst_run = 0;          /* this burst is finished */
 
     SREG = sreg;
 
