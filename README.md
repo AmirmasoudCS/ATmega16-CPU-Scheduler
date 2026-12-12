@@ -18,9 +18,9 @@ The project demonstrates basic operating system concepts: process management, pr
 
 ## Scheduling Algorithms
 
-One policy is chosen at compile time.
+All five are built into one firmware. It starts with Round Robin, and each press of the **POLICY** button (PD4) restarts it with the next one, in the order below. Timing metrics and counters start fresh after each switch.
 
-| `POLICY` | Algorithm | Picks next | Preempts when |
+| Policy | Algorithm | Picks next | Preempts when |
 |---|---|---|---|
 | `RR` (default) | Round Robin | First in the queue | The 10-tick quantum expires and another task is ready |
 | `FCFS` | First Come, First Served | First in the queue | Never |
@@ -118,6 +118,7 @@ The project targets the **ATmega16** at **8 MHz**.
 | LCD D4–D7 | PB2–PB5 |
 | NEXT button | PD2 / INT0 |
 | PREVIOUS button | PD3 / INT1 |
+| POLICY button | PD4 |
 | Virtual Terminal RXD | PD1 / TXD |
 
 - Buttons connect the pin to **ground**. The internal pull-up resistors are used.
@@ -162,6 +163,7 @@ The project targets the **ATmega16** at **8 MHz**.
 │   │   └── 📄 scheduler_stats.h
 │   ├── 📁 policies
 │   │   ├── 📄 fcfs.c
+│   │   ├── 📄 policy.c
 │   │   ├── 📄 priority.c
 │   │   ├── 📄 round_robin.c
 │   │   ├── 📄 scheduling_policy.h
@@ -225,27 +227,7 @@ make
 
 To build an existing copy, change to its folder first, for example `cd /d/Projects/ATmega16-CPU-Scheduler`.
 
-### Choosing a policy
-
-```bash
-make                   # Round Robin
-make POLICY=FCFS
-make POLICY=SJF
-make POLICY=SRTF
-make POLICY=PRIORITY
-```
-
-Policy names are case-sensitive. Each build has its own folder, `build/<POLICY>/`, containing:
-
-- `main.elf`: linked executable
-- `main.hex`: firmware image to load into the simulation
-
-`make clean` removes all builds. To rebuild one policy from scratch:
-
-```bash
-make clean
-make POLICY=SRTF
-```
+The build creates `build/main.elf` and `build/main.hex`. For a clean rebuild, run `make clean` and then `make`.
 
 To change the Round Robin quantum, edit `RR_QUANTUM_TICKS` in `src/policies/round_robin.c` and update the LCD name string in the same file.
 
@@ -265,7 +247,7 @@ To change the Round Robin quantum, edit `RR_QUANTUM_TICKS` in `src/policies/roun
 ## Simulation (Proteus)
 
 1. Open `simulation/Scheduler.pdsprj` in Proteus.
-2. Double-click the ATmega16 and set **Program File** to the hex file of the policy you built, such as `build/RR/main.hex`.
+2. Double-click the ATmega16 and set **Program File** to `build/main.hex`.
 3. Make sure the ATmega16 runs at **8 MHz**. The project file selects the internal 8 MHz oscillator through the CKSEL fuses.
 4. Start the simulation.
 
@@ -275,7 +257,7 @@ The three LEDs show the tasks working and sleeping. The LCD shows scheduler and 
 
 1. In Proteus, add a **Virtual Terminal** (Virtual Instruments Mode) and connect its **RXD** to **PD1**.
 2. Set it to **9600** baud, 8 data bits, no parity, 1 stop bit.
-3. Run the simulation from the start, pause it, and copy the terminal text into a file such as `logs/sjf.txt`. In the log, `1`–`3` are the tasks and `.` is idle.
+3. Run the simulation from the start, pause it, and copy the terminal text into a file such as `logs/sjf.txt`. In the log, `1`–`3` are the tasks, `.` is idle and `#` marks a restart. The script plots only what follows the last `#`.
 4. From the project folder, in PowerShell or any terminal with Python:
 
 ```powershell
@@ -289,7 +271,7 @@ The chart is saved as `docs/gantt/sjf.png`. It shows the first 200 ticks; add a 
 
 - **`make` fails without any error message:** you are probably in PowerShell. Use the MSYS2 UCRT64 terminal.
 - **A flood of errors mentioning a header including itself:** a `.h` file contains the contents of a `.c` file. Check that each file is in the right folder with the right content.
-- **Changes do not seem to take effect:** run `make clean`, build again, and check that Proteus loads the hex file from the matching `build/<POLICY>/` folder.
+- **Changes do not seem to take effect:** run `make clean`, build again, and check that Proteus loads `build/main.hex`.
 
 ## License
 
