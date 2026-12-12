@@ -13,6 +13,12 @@ void Uart_Init(void)
     UBRRL = (uint8_t)UBRR_VALUE;
     UCSRC = (1 << URSEL) | (1 << UCSZ1) | (1 << UCSZ0);
     UCSRB = (1 << TXEN);
+
+    /* '#' marks the start of a new run in the log. */
+    while (!(UCSRA & (1 << UDRE)))
+    {
+    }
+    UDR = '#';
 }
 
 /* Waits at most about 2 ms, well inside one 10 ms tick. */
