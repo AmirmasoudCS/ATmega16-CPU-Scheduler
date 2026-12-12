@@ -4,7 +4,7 @@
 #include "../kernel/process.h"
 #include "../kernel/scheduler.h"
 #include "../kernel/scheduler_stats.h"
-#include "../policies/round_robin.h"
+#include "../policies/scheduling_policy.h"
 
 #include <stdint.h>
 #include <stddef.h>
@@ -178,8 +178,7 @@ static void DrawPage3(void)
     Lcd_PrintP(lcd, PSTR("CONFIGURATION   "));
 
     SetRow(1);
-    Lcd_PrintP(lcd, PSTR("ROUND ROBIN Q:"));
-    Lcd_PrintNumber(lcd, RR_QUANTUM_TICKS, 2);
+    Lcd_PrintP(lcd, Policy_NameP());
 }
 
 /* Page 4: stack bytes used by each process (diagnostics). */
