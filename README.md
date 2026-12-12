@@ -1,6 +1,6 @@
 # ATmega16-RoundRobin
 
-A simple **Round Robin CPU scheduler** for the ATmega16 microcontroller, written in C and AVR Assembly.
+A small **CPU scheduler** for the ATmega16 microcontroller, written in C and AVR Assembly, with five selectable scheduling algorithms: Round Robin (default), FCFS, SJF, SRTF and Priority.
 
 The project demonstrates basic operating system concepts: process management, preemptive scheduling, timer interrupts and context switching, running on a microcontroller.
 
@@ -8,7 +8,7 @@ The project demonstrates basic operating system concepts: process management, pr
 
 <img src="docs/images/preview.gif" alt="Demo" width="100%">
 
-<em>Navigating the LCD pages with the NEXT and PREVIOUS buttons. <a href="docs/images/preview-cut.mp4">Full-quality video</a>.</em>
+<em>Round Robin (default policy): navigating the LCD pages with the NEXT and PREVIOUS buttons. <a href="docs/images/preview-cut.mp4">Full-quality video</a>.</em>
 
 <br><br>
 
@@ -16,9 +16,33 @@ The project demonstrates basic operating system concepts: process management, pr
 
 </div>
 
+## Scheduling Algorithms
+
+One policy is chosen at compile time.
+
+| `POLICY` | Algorithm | Picks next | Preempts when |
+|---|---|---|---|
+| `RR` (default) | Round Robin | First in the queue | The 10-tick quantum expires and another task is ready |
+| `FCFS` | First Come, First Served | First in the queue | Never |
+| `SJF` | Shortest Job First | Shortest declared burst | Never |
+| `SRTF` | Shortest Remaining Time First | Shortest remaining time | A ready task has less time remaining |
+| `PRIORITY` | Preemptive Priority | Lowest priority number | A ready task has higher priority |
+
+Ties go to the task that queued first. Under every policy, a task gives up the CPU when it goes to sleep.
+
+Each task repeats a cycle of work and sleep, so one work phase counts as one CPU burst. Bursts and priorities are declared in `src/main.c`:
+
+| Task | Burst (ticks, estimated) | Priority (lower is higher) | Sleep (ticks) |
+|---|---|---|---|
+| Task 1 | 6 | 3 | 30 |
+| Task 2 | 12 | 1 | 60 |
+| Task 3 | 18 | 2 | 90 |
+
+All tasks are ready at startup and are queued in the order 3, 2, 1.
+
 ## Features
 
-- **Round Robin scheduling:** processes take turns using a fixed time quantum.
+- **Modular policies:** each algorithm lives in its own file behind a shared interface (`scheduling_policy.h`).
 - **Preemptive context switching:** registers and stack pointers are saved and restored in AVR Assembly.
 - **Process management:** each process has its own Process Control Block (PCB) and stack.
 - **Timer interrupts:** Timer1 in CTC mode generates a scheduler tick every ~10 ms.
@@ -34,8 +58,10 @@ The project demonstrates basic operating system concepts: process management, pr
 | 1 | Last task that ran and the state of each task (`R` ready, `B` blocked) |
 | 2 | Ticks each process has used (P1, P2, P3, idle) |
 | 3 | Scheduler statistics: total ticks and context switches |
-| 4 | Configuration: Round Robin quantum |
+| 4 | Configuration: active policy (and quantum for Round Robin) |
 | 5 | Stack usage of each process (bytes) |
+
+The screenshots below show the Round Robin build.
 
 | Page 1 | Page 2 | Page 3 |
 |---|---|---|
@@ -95,9 +121,12 @@ The project targets the **ATmega16** at **8 MHz**.
 │   │   ├── 📄 scheduler_stats.c
 │   │   └── 📄 scheduler_stats.h
 │   ├── 📁 policies
+│   │   ├── 📄 fcfs.c
+│   │   ├── 📄 priority.c
 │   │   ├── 📄 round_robin.c
-│   │   ├── 📄 round_robin.h
-│   │   └── 📄 scheduling_policy.h
+│   │   ├── 📄 scheduling_policy.h
+│   │   ├── 📄 sjf.c
+│   │   └── 📄 srtf.c
 │   ├── 📁 tasks
 │   │   ├── 📄 task1.c
 │   │   ├── 📄 task2.c
@@ -111,6 +140,8 @@ The project targets the **ATmega16** at **8 MHz**.
 > Generated using [Tree Printer](https://github.com/AmirmasoudCS/Tree-Printer.git)
 
 ## Installation
+
+You need the AVR-GCC toolchain (with AVR-libc), GNU Make, Git to clone the repository, and Proteus to run the simulation.
 
 The firmware is built with the AVR-GCC toolchain and GNU Make. The steps below are for **Windows with MSYS2 UCRT64**.
 
@@ -127,7 +158,7 @@ pacman -Syu
 If the terminal closes during the update, reopen UCRT64 and run it again. Then install the tools:
 
 ```bash
-pacman -S --needed mingw-w64-ucrt-x86_64-avr-toolchain make
+pacman -S --needed mingw-w64-ucrt-x86_64-avr-toolchain make git
 ```
 
 ### 3. Check the installation
@@ -150,17 +181,31 @@ cd ATmega16-RoundRobin
 make
 ```
 
-The build creates these files in the `build/` folder:
+To build an existing copy, change to its folder first, for example `cd /d/Projects/ATmega16-RoundRobin`.
+
+### Choosing a policy
+
+```bash
+make                   # Round Robin
+make POLICY=FCFS
+make POLICY=SJF
+make POLICY=SRTF
+make POLICY=PRIORITY
+```
+
+Policy names are case-sensitive. Each build has its own folder, `build/<POLICY>/`, containing:
 
 - `main.elf`: linked executable
 - `main.hex`: firmware image to load into the simulation
 
-For a clean rebuild:
+`make clean` removes all builds. To rebuild one policy from scratch:
 
 ```bash
 make clean
-make
+make POLICY=SRTF
 ```
+
+To change the Round Robin quantum, edit `RR_QUANTUM_TICKS` in `src/policies/round_robin.c` and update the LCD name string in the same file.
 
 ### Build mode
 
@@ -178,7 +223,7 @@ make
 ## Simulation (Proteus)
 
 1. Open `simulation/Scheduler.pdsprj` in Proteus.
-2. Double-click the ATmega16 and set **Program File** to `build/main.hex`.
+2. Double-click the ATmega16 and set **Program File** to the hex file of the policy you built, such as `build/RR/main.hex`.
 3. Make sure the ATmega16 runs at **8 MHz**. The project file selects the internal 8 MHz oscillator through the CKSEL fuses.
 4. Start the simulation.
 
@@ -188,7 +233,7 @@ The three LEDs show the tasks working and sleeping. The LCD shows scheduler and 
 
 - **`make` fails without any error message:** you are probably in PowerShell. Use the MSYS2 UCRT64 terminal.
 - **A flood of errors mentioning a header including itself:** a `.h` file contains the contents of a `.c` file. Check that each file is in the right folder with the right content.
-- **Changes do not seem to take effect:** run `make clean` and `make`, then load `build/main.hex` into the ATmega16 again.
+- **Changes do not seem to take effect:** run `make clean`, build again, and check that Proteus loads the hex file from the matching `build/<POLICY>/` folder.
 
 ## License
 
