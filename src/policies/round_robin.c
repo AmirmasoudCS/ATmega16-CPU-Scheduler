@@ -8,22 +8,22 @@
 
 static uint8_t quantum_left = RR_QUANTUM_TICKS;
 
-void Policy_Init(void)
+static void Init(void)
 {
     quantum_left = RR_QUANTUM_TICKS;
 }
 
-void Policy_OnDispatch(void)
+static void OnDispatch(void)
 {
     quantum_left = RR_QUANTUM_TICKS;
 }
 
-ProcessControlBlock *Policy_SelectNext(ProcessQueue *ready)
+static ProcessControlBlock *SelectNext(ProcessQueue *ready)
 {
     return Queue_Dequeue(ready);
 }
 
-uint8_t Policy_ShouldPreempt(const ProcessControlBlock *current,
+static uint8_t ShouldPreempt(const ProcessControlBlock *current,
                              ProcessQueue *ready)
 {
     (void)current;
@@ -38,7 +38,11 @@ uint8_t Policy_ShouldPreempt(const ProcessControlBlock *current,
     return !Queue_IsEmpty(ready);
 }
 
-const char *Policy_NameP(void)
+static const char *NameP(void)
 {
     return PSTR("ROUND ROBIN Q:10");
 }
+
+const PolicyOps policy_rr PROGMEM = {
+    Init, OnDispatch, SelectNext, ShouldPreempt, NameP
+};

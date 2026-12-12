@@ -3,20 +3,20 @@
 #include <stddef.h>
 #include <avr/pgmspace.h>
 
-void Policy_Init(void)
+static void Init(void)
 {
 }
 
-void Policy_OnDispatch(void)
+static void OnDispatch(void)
 {
 }
 
-ProcessControlBlock *Policy_SelectNext(ProcessQueue *ready)
+static ProcessControlBlock *SelectNext(ProcessQueue *ready)
 {
     return Queue_Dequeue(ready);
 }
 
-uint8_t Policy_ShouldPreempt(const ProcessControlBlock *current,
+static uint8_t ShouldPreempt(const ProcessControlBlock *current,
                              ProcessQueue *ready)
 {
     (void)current;
@@ -24,7 +24,11 @@ uint8_t Policy_ShouldPreempt(const ProcessControlBlock *current,
     return 0;
 }
 
-const char *Policy_NameP(void)
+static const char *NameP(void)
 {
     return PSTR("FCFS            ");
 }
+
+const PolicyOps policy_fcfs PROGMEM = {
+    Init, OnDispatch, SelectNext, ShouldPreempt, NameP
+};

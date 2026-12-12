@@ -2,17 +2,6 @@
 MCU = atmega16
 F_CPU = 8000000UL
 
-# Scheduling policy: RR, FCFS, SJF, SRTF or PRIORITY
-POLICY ?= RR
-POLICY_FILE_RR = round_robin
-POLICY_FILE_FCFS = fcfs
-POLICY_FILE_SJF = sjf
-POLICY_FILE_SRTF = srtf
-POLICY_FILE_PRIORITY = priority
-ifeq ($(POLICY_FILE_$(POLICY)),)
-$(error Unknown POLICY '$(POLICY)'. Use RR, FCFS, SJF, SRTF or PRIORITY)
-endif
-
 # Compiler and utilities
 CC = avr-gcc
 OBJCOPY = avr-objcopy
@@ -23,12 +12,12 @@ ASFLAGS = -mmcu=$(MCU)
 
 # Directories
 SRC_DIR = src
-BUILD_DIR = build/$(POLICY)
+BUILD_DIR = build
 
 # Source files
 C_SOURCES = $(wildcard $(SRC_DIR)/*.c) \
             $(wildcard $(SRC_DIR)/kernel/*.c) \
-            $(SRC_DIR)/policies/$(POLICY_FILE_$(POLICY)).c \
+            $(wildcard $(SRC_DIR)/policies/*.c) \
             $(wildcard $(SRC_DIR)/hardware/*.c) \
             $(wildcard $(SRC_DIR)/tasks/*.c)
 
