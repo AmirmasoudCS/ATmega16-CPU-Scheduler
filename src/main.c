@@ -8,7 +8,7 @@
 #include "kernel/process.h"
 #include "kernel/scheduler.h"
 #include "kernel/scheduler_stats.h"
-#include "policies/round_robin.h"
+#include "policies/scheduling_policy.h"
 #include "hardware/lcd.h"
 #include "hardware/display_manager.h"
 
@@ -208,7 +208,7 @@ int main(void)
     Process_Init();
     Scheduler_Init();
     SchedulerStats_Init();
-    RoundRobin_Init();
+    Policy_Init();
 
     ProcessControlBlock *task1 = Process_Create(Task1_Run, task_stacks[0], TASK_STACK_SIZE);
     ProcessControlBlock *task2 = Process_Create(Task2_Run, task_stacks[1], TASK_STACK_SIZE);
@@ -224,9 +224,15 @@ int main(void)
 
     Scheduler_SetIdle(idle);
 
-    if (!Scheduler_AddProcess(task1) ||
+    /* CPU burst in ticks, then priority (lower = more important). */
+    Process_SetSchedule(task1,  6, 3);
+    Process_SetSchedule(task2, 12, 1);
+    Process_SetSchedule(task3, 18, 2);
+
+    /* Longest first, so FCFS and SJF give visibly different orders. */
+    if (!Scheduler_AddProcess(task3) ||
         !Scheduler_AddProcess(task2) ||
-        !Scheduler_AddProcess(task3))
+        !Scheduler_AddProcess(task1))
     {
         while (1)
         {
