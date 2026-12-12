@@ -44,6 +44,12 @@ All tasks are ready at startup and are queued in the order 3, 2, 1.
 
 Each chart shows which task owned the CPU on each 10 ms tick, taken from the UART log of a Proteus run.
 
+### All Policies in One Run
+
+Switching policies with the POLICY button during one simulation. Dashed lines mark each switch.
+
+![Gantt chart of all five policies](docs/gantt/all.png)
+
 ### Round Robin
 
 ![Round Robin Gantt chart](docs/gantt/round_robin.png)
@@ -257,7 +263,7 @@ The three LEDs show the tasks working and sleeping. The LCD shows scheduler and 
 
 1. In Proteus, add a **Virtual Terminal** (Virtual Instruments Mode) and connect its **RXD** to **PD1**.
 2. Set it to **9600** baud, 8 data bits, no parity, 1 stop bit.
-3. Run the simulation from the start, pause it, and copy the terminal text into a file such as `logs/sjf.txt`. In the log, `1`–`3` are the tasks, `.` is idle and `#` marks a restart. The script plots only what follows the last `#`.
+3. Run the simulation from the start, pause it, and copy the terminal text into a file such as `logs/sjf.txt`. In the log, `1`–`3` are the tasks, `.` is idle and each restart starts with `#NAME;`. The chart shows every run in the log, with a dashed line and the policy name where it changes.
 4. From the project folder, in PowerShell or any terminal with Python:
 
 ```powershell
@@ -265,7 +271,7 @@ python -m pip install matplotlib
 python tools/gantt.py logs/sjf.txt
 ```
 
-The chart is saved as `docs/gantt/sjf.png`. It shows the first 200 ticks; add a number after the file name to change that, for example `python tools/gantt.py logs/sjf.txt 500`.
+The chart is saved as `docs/gantt/sjf.png`. It shows the first 200 ticks of each run; add a number after the file name to change that, for example `python tools/gantt.py logs/sjf.txt 500`.
 
 ## Troubleshooting
 
