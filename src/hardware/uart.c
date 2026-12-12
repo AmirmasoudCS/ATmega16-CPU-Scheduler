@@ -3,6 +3,8 @@
 #include <avr/io.h>
 #include <avr/pgmspace.h>
 
+#include "../kernel/metrics.h"
+
 #define UBRR_VALUE ((F_CPU / (16UL * 9600UL)) - 1)
 #define SLOTS_PER_LINE 50
 
@@ -52,4 +54,36 @@ void Uart_LogHeader(const char *name_in_flash)
         Send(c);
 
     Send(';');
+}
+
+static void SendNumber(uint16_t value)
+{
+    uint16_t divisor = 10000;
+
+    while (divisor > 1 && value < divisor)
+        divisor /= 10;
+
+    for (; divisor > 0; divisor /= 10)
+        Send((char)('0' + (value / divisor) % 10));
+}
+
+/* "@w,t,r,w,t,r,w,t,r;" : waiting, turnaround, response of tasks 1..3. */
+void Uart_LogReport(void)
+{
+    static Metrics m;       /* static: saves stack inside the interrupt */
+
+    Send('\r');
+    Send('\n');
+    Send('@');
+
+    for (uint8_t pid = 1; pid <= METRICS_TASKS; pid++)
+    {
+        Metrics_Get(pid, &m);
+        SendNumber(m.waiting);
+        Send(',');
+        SendNumber(m.turnaround);
+        Send(',');
+        SendNumber(m.response);
+        Send(pid < METRICS_TASKS ? ',' : ';');
+    }
 }
