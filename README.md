@@ -72,6 +72,12 @@ Switching policies with the POLICY button during one simulation. Dashed lines ma
 
 The raw logs are in [`logs/`](logs).
 
+## Policy Comparison
+
+Average waiting, turnaround and response time of each task under each policy (lower is better).
+
+![Comparison of timing metrics](docs/comparison/all.png)
+
 ## Features
 
 - **Modular policies:** each algorithm lives in its own file behind a shared interface (`scheduling_policy.h`).
@@ -138,6 +144,7 @@ The project targets the **ATmega16** at **8 MHz**.
 ```text
 📁
 ├── 📁 docs
+│   ├── 📁 comparison
 │   ├── 📁 gantt
 │   └── 📁 images
 ├── 📁 logs
@@ -181,6 +188,7 @@ The project targets the **ATmega16** at **8 MHz**.
 │   │   └── 📄 task3.c
 │   └── 📄 main.c
 ├── 📁 tools
+│   ├── 📄 compare.py
 │   └── 📄 gantt.py
 ├── ⚖️ LICENSE
 ├── 📄 Makefile
@@ -272,6 +280,16 @@ python tools/gantt.py logs/sjf.txt
 ```
 
 The chart is saved as `docs/gantt/sjf.png`. It shows the first 200 ticks of each run; add a number after the file name to change that, for example `python tools/gantt.py logs/sjf.txt 500`.
+
+## Comparing Policies
+
+Each time the POLICY button is pressed, the averages of the run that is ending are written to the terminal. Run every policy for the same length of time, press the button after each one (including the last), copy the terminal into `logs/all.txt` and run:
+
+```powershell
+python tools/compare.py logs/all.txt
+```
+
+The chart is saved as `docs/comparison/all.png`.
 
 ## Troubleshooting
 
