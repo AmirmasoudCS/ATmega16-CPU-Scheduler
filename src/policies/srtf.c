@@ -8,15 +8,15 @@ static uint16_t RemainingKey(const ProcessControlBlock *p)
     return p->burst_run < p->burst_ticks ? p->burst_ticks - p->burst_run : 0;
 }
 
-void Policy_Init(void)
+static void Init(void)
 {
 }
 
-void Policy_OnDispatch(void)
+static void OnDispatch(void)
 {
 }
 
-ProcessControlBlock *Policy_SelectNext(ProcessQueue *ready)
+static ProcessControlBlock *SelectNext(ProcessQueue *ready)
 {
     ProcessControlBlock *best = Queue_FindMin(ready, RemainingKey);
 
@@ -26,7 +26,7 @@ ProcessControlBlock *Policy_SelectNext(ProcessQueue *ready)
     return best;
 }
 
-uint8_t Policy_ShouldPreempt(const ProcessControlBlock *current,
+static uint8_t ShouldPreempt(const ProcessControlBlock *current,
                              ProcessQueue *ready)
 {
     const ProcessControlBlock *best = Queue_FindMin(ready, RemainingKey);
@@ -35,7 +35,11 @@ uint8_t Policy_ShouldPreempt(const ProcessControlBlock *current,
     return best != NULL && RemainingKey(best) < RemainingKey(current);
 }
 
-const char *Policy_NameP(void)
+static const char *NameP(void)
 {
     return PSTR("SRTF            ");
 }
+
+const PolicyOps policy_srtf PROGMEM = {
+    Init, OnDispatch, SelectNext, ShouldPreempt, NameP
+};
