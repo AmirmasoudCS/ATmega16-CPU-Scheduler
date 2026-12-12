@@ -24,6 +24,9 @@ typedef struct
     uint32_t wakeup_tick;       /* used while BLOCKED                   */
     volatile uint8_t state;
     uint8_t pid;                /* 1..PROCESS_MAX_COUNT                 */
+    uint16_t burst_ticks;       /* declared CPU burst (SJF, SRTF)       */
+    uint16_t burst_run;         /* ticks used in the current burst      */
+    uint8_t priority;           /* lower number = higher priority       */
 } ProcessControlBlock;
 
 void Process_Init(void);
@@ -36,6 +39,11 @@ void Process_Init(void);
 ProcessControlBlock *Process_Create(ProcessEntry entry,
                                     uint8_t *stack,
                                     uint16_t stack_size);
+
+/* Set before the process is added to the scheduler. */
+void Process_SetSchedule(ProcessControlBlock *process,
+                         uint16_t burst_ticks,
+                         uint8_t priority);
 
 ProcessControlBlock *Process_GetByIndex(uint8_t index);
 
