@@ -176,12 +176,12 @@ All three commands must run without errors.
 Always build from the **MSYS2 UCRT64 terminal**. `avr-gcc` does not work correctly from PowerShell.
 
 ```bash
-git clone https://github.com/AmirmasoudCS/ATmega16-RoundRobin.git
-cd ATmega16-RoundRobin
+git clone https://github.com/AmirmasoudCS/ATmega16-CPU-Scheduler.git
+cd ATmega16-CPU-Scheduler
 make
 ```
 
-To build an existing copy, change to its folder first, for example `cd /d/Projects/ATmega16-RoundRobin`.
+To build an existing copy, change to its folder first, for example `cd /d/Projects/ATmega16-CPU-Scheduler`.
 
 ### Choosing a policy
 
