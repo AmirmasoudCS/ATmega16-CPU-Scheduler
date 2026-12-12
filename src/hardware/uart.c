@@ -4,6 +4,7 @@
 #include <avr/pgmspace.h>
 
 #include "../kernel/metrics.h"
+#include "../kernel/scheduler_stats.h"
 
 #define UBRR_VALUE ((F_CPU / (16UL * 9600UL)) - 1)
 #define SLOTS_PER_LINE 50
@@ -56,9 +57,9 @@ void Uart_LogHeader(const char *name_in_flash)
     Send(';');
 }
 
-static void SendNumber(uint16_t value)
+static void SendNumber(uint32_t value)
 {
-    uint16_t divisor = 10000;
+    uint32_t divisor = 1000000000UL;
 
     while (divisor > 1 && value < divisor)
         divisor /= 10;
@@ -67,10 +68,15 @@ static void SendNumber(uint16_t value)
         Send((char)('0' + (value / divisor) % 10));
 }
 
-/* "@w,t,r,w,t,r,w,t,r;" : waiting, turnaround, response of tasks 1..3. */
+/*
+ * "@w,t,r,w,t,r,w,t,r,total,c1,c2,c3;"
+ * Waiting, turnaround, response of tasks 1..3, then the run length and the
+ * CPU ticks of each task.
+ */
 void Uart_LogReport(void)
 {
     static Metrics m;       /* static: saves stack inside the interrupt */
+    static SchedulerStats stats;
 
     Send('\r');
     Send('\n');
@@ -84,6 +90,17 @@ void Uart_LogReport(void)
         SendNumber(m.turnaround);
         Send(',');
         SendNumber(m.response);
-        Send(pid < METRICS_TASKS ? ',' : ';');
+        Send(',');
     }
+
+    SchedulerStats_GetSnapshot(&stats);
+    SendNumber(stats.total_ticks);
+
+    for (uint8_t i = 0; i < METRICS_TASKS; i++)
+    {
+        Send(',');
+        SendNumber(stats.task_ticks[i]);
+    }
+
+    Send(';');
 }
