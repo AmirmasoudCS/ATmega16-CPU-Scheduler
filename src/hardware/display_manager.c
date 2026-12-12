@@ -4,6 +4,7 @@
 #include "../kernel/process.h"
 #include "../kernel/scheduler.h"
 #include "../kernel/scheduler_stats.h"
+#include "../kernel/metrics.h"
 #include "../policies/scheduling_policy.h"
 
 #include <stdint.h>
@@ -17,7 +18,7 @@
 
 #define BUTTON_DEBOUNCE_TICKS 5     /* about 50 ms  */
 #define DISPLAY_REFRESH_TICKS 20    /* about 200 ms */
-#define DISPLAY_PAGE_COUNT    5
+#define DISPLAY_PAGE_COUNT    8
 
 /* The LCD that shows the pages. A second LCD could be driven the same way. */
 static const Lcd *const lcd = &lcd_main;
@@ -206,6 +207,29 @@ static void DrawPage4(void)
     }
 }
 
+/* Pages 5-7: average waiting, turnaround and response time per task. */
+static void DrawMetric(uint8_t which)
+{
+    SetRow(0);
+    Lcd_PrintP(lcd, which == 0 ? PSTR("AVG WAITING     ") :
+                    which == 1 ? PSTR("AVG TURNAROUND  ") :
+                                 PSTR("AVG RESPONSE    "));
+    SetRow(1);
+
+    for (uint8_t pid = 1; pid <= METRICS_TASKS; pid++)
+    {
+        Metrics m;
+        Metrics_Get(pid, &m);
+
+        Lcd_PrintChar(lcd, ' ');
+        Lcd_PrintNumber(lcd, which == 0 ? m.waiting :
+                             which == 1 ? m.turnaround : m.response, 3);
+        Lcd_PrintChar(lcd, ' ');
+    }
+
+    Lcd_PrintChar(lcd, ' ');
+}
+
 static void DrawCurrentPage(void)
 {
     switch (current_page)
@@ -214,7 +238,8 @@ static void DrawCurrentPage(void)
         case 1:  DrawPage1(); break;
         case 2:  DrawPage2(); break;
         case 3:  DrawPage3(); break;
-        default: DrawPage4(); break;
+        case 4:  DrawPage4(); break;
+        default: DrawMetric((uint8_t)(current_page - 5)); break;
     }
 }
 
