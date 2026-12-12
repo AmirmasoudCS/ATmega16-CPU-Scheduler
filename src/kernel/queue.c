@@ -46,3 +46,32 @@ uint8_t Queue_IsEmpty(const ProcessQueue *queue)
 {
     return (queue->count == 0);
 }
+
+/* Both functions rotate the whole queue once, which keeps its order. */
+ProcessControlBlock *Queue_FindMin(ProcessQueue *queue, QueueKey key)
+{
+    ProcessControlBlock *best = NULL;
+
+    for (uint8_t i = queue->count; i > 0; i--)
+    {
+        ProcessControlBlock *process = Queue_Dequeue(queue);
+
+        if (best == NULL || key(process) < key(best))
+            best = process;
+
+        Queue_Enqueue(queue, process);
+    }
+
+    return best;
+}
+
+void Queue_Remove(ProcessQueue *queue, const ProcessControlBlock *target)
+{
+    for (uint8_t i = queue->count; i > 0; i--)
+    {
+        ProcessControlBlock *process = Queue_Dequeue(queue);
+
+        if (process != target)
+            Queue_Enqueue(queue, process);
+    }
+}
