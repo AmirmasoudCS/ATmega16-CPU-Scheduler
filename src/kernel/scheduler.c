@@ -75,6 +75,7 @@ void Scheduler_Start(void)
     Metrics_OnDispatch(first->pid, 0);
 
     Uart_Init();
+    Uart_LogHeader(Policy_NameP());
     Uart_LogSlot(first->pid);
 
     Timer_Init();
