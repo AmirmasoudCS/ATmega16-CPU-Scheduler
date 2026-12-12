@@ -5,7 +5,27 @@
 #include "../kernel/process.h"
 #include "../kernel/queue.h"
 
-/* Exactly one policy .c file is linked in (see POLICY in the Makefile). */
+/* Every policy provides one of these tables, stored in flash. */
+typedef struct
+{
+    void (*init)(void);
+    void (*on_dispatch)(void);
+    ProcessControlBlock *(*select_next)(ProcessQueue *ready);
+    uint8_t (*should_preempt)(const ProcessControlBlock *current,
+                              ProcessQueue *ready);
+    const char *(*name_p)(void);
+} PolicyOps;
+
+extern const PolicyOps policy_rr, policy_fcfs, policy_sjf,
+                       policy_srtf, policy_priority;
+
+/* The functions below forward to the policy that is currently selected. */
+
+/* Returns 1 once if the last restart was a button-requested switch. */
+uint8_t Policy_WasSwitched(void);
+
+/* Call once per tick: a press on PD4 restarts with the next policy. */
+void Policy_PollButton(void);
 
 void Policy_Init(void);
 
