@@ -4,6 +4,7 @@
 #include <avr/interrupt.h>
 #include <avr/pgmspace.h>
 #include <util/delay.h>
+#include <avr/wdt.h>
 
 #include "kernel/process.h"
 #include "kernel/scheduler.h"
@@ -160,12 +161,20 @@ static void Idle_Run(void)
 int main(void)
 {
     cli();
+    wdt_disable();              /* used only to restart on a policy switch */
 
     /* LEDs on PA0..PA2. */
     DDRA |= 0x07;
     PORTA &= (uint8_t)~0x07;
 
     Lcd_Init(&lcd_main);
+
+    Policy_Init();
+    uint8_t switched = Policy_WasSwitched();
+
+    Lcd_SetCursor(&lcd_main, 0, 0);
+    Lcd_PrintP(&lcd_main, Policy_NameP());
+    _delay_ms(1000);
 
 #if BOOT_MODE == 4 || BOOT_MODE == 5
     {
@@ -184,7 +193,7 @@ int main(void)
         ShowCrashInfo(reset_flags);
         _delay_ms(2500);
 #else
-        if (boot_count > 1)
+        if (boot_count > 1 && !switched)
         {
             ShowCrashInfo(reset_flags);
             _delay_ms(4000);
@@ -193,6 +202,10 @@ int main(void)
         }
 #endif
     }
+#endif
+
+#if BOOT_MODE != 4 && BOOT_MODE != 5
+    (void)switched;
 #endif
 
 #if BOOT_MODE == 1
@@ -208,7 +221,6 @@ int main(void)
     Process_Init();
     Scheduler_Init();
     SchedulerStats_Init();
-    Policy_Init();
 
     ProcessControlBlock *task1 = Process_Create(Task1_Run, task_stacks[0], TASK_STACK_SIZE);
     ProcessControlBlock *task2 = Process_Create(Task2_Run, task_stacks[1], TASK_STACK_SIZE);
