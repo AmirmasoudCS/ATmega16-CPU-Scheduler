@@ -31,7 +31,8 @@ if not results:
     sys.exit(f"No timing reports found in {path}")
 
 names = list(results)
-fig, axes = plt.subplots(1, 4, figsize=(20, 4.5))
+fig, grid = plt.subplots(2, 2, figsize=(12, 9))
+axes = list(grid.flat)   # left to right, top to bottom
 
 for m, (ax, metric) in enumerate(zip(axes, METRICS)):
     for task in range(3):
