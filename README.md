@@ -1,4 +1,4 @@
-# ATmega16-RoundRobin
+# ATmega16-CPU-Scheduler
 
 A small **CPU scheduler** for the ATmega16 microcontroller, written in C and AVR Assembly, with five selectable scheduling algorithms: Round Robin (default), FCFS, SJF, SRTF and Priority.
 
