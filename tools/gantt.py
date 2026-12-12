@@ -13,7 +13,7 @@ path = sys.argv[1]
 limit = int(sys.argv[2]) if len(sys.argv) > 2 else 200
 
 with open(path, encoding="utf-8", errors="ignore") as f:
-    slots = [c for c in f.read() if c in ROWS][:limit]
+    slots = [c for c in f.read().split("#")[-1] if c in ROWS][:limit]
 
 fig, ax = plt.subplots(figsize=(14, 3))
 
