@@ -73,12 +73,23 @@ ProcessControlBlock *Process_Create(ProcessEntry entry,
     process->stack_base = stack;
     process->stack_size = stack_size;
     process->wakeup_tick = 0;
+    process->burst_ticks = 1;
+    process->burst_run = 0;
+    process->priority = 0;
     process->pid = (uint8_t)(process_count + 1);
     process->state = PROCESS_READY;
 
     process_count++;
 
     return process;
+}
+
+void Process_SetSchedule(ProcessControlBlock *process,
+                         uint16_t burst_ticks,
+                         uint8_t priority)
+{
+    process->burst_ticks = burst_ticks;
+    process->priority = priority;
 }
 
 ProcessControlBlock *Process_GetByIndex(uint8_t index)
