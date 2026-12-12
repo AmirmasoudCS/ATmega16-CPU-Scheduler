@@ -43,6 +43,11 @@ for m, (ax, metric) in enumerate(zip(axes, METRICS)):
     ax.set_xticks(range(len(names)), names, rotation=30, ha="right")
     ax.set_ylabel("Ticks (10 ms)")
 
+# The three time charts share one scale: the largest value of all of them + 10.
+top = max(max(values[:9]) for values in results.values()) + 10
+for ax in axes[:3]:
+    ax.set_ylim(0, top)
+
 axes[0].legend()
 
 # CPU share is a percentage, so runs of different lengths stay comparable.
