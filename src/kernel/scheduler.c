@@ -2,6 +2,8 @@
 
 #include "queue.h"
 #include "scheduler_stats.h"
+#include "metrics.h"
+#include "../hardware/uart.h"
 #include "../policies/scheduling_policy.h"
 #include "../hardware/timer.h"
 #include "../hardware/context_switch.h"
@@ -25,6 +27,7 @@ static uint8_t *Scheduler_Finish(const ProcessControlBlock *process, uint8_t *sp
     debug_last_tick = (uint16_t)tick_count;
     debug_last_sp = (uint16_t)(uintptr_t)sp;
     debug_last_pid = process->pid;
+    Uart_LogSlot(process->pid);
     return sp;
 }
 
@@ -69,6 +72,10 @@ void Scheduler_Start(void)
     current_process = first;
     SchedulerStats_OnDispatch(first->pid, first != idle_process);
     Policy_OnDispatch();
+    Metrics_OnDispatch(first->pid, 0);
+
+    Uart_Init();
+    Uart_LogSlot(first->pid);
 
     Timer_Init();
     Timer_Start();
@@ -89,6 +96,7 @@ static void Scheduler_WakeSleepers(void)
         if ((int32_t)(tick_count - process->wakeup_tick) >= 0)
         {
             process->state = PROCESS_READY;
+            Metrics_OnArrive(process->pid, (uint16_t)tick_count);
             Queue_Enqueue(&ready_queue, process);
         }
     }
@@ -150,6 +158,7 @@ uint8_t *Scheduler_Tick(uint8_t *current_sp)
         SchedulerStats_OnDispatch(next->pid, next != idle_process);
 
     Policy_OnDispatch();
+    Metrics_OnDispatch(next->pid, (uint16_t)tick_count);
     current_process = next;
 
     return Scheduler_Finish(next, next->saved_sp);
@@ -173,6 +182,7 @@ void Scheduler_Delay(uint16_t ticks)
 
     self->wakeup_tick = tick_count + ticks;
     self->state = PROCESS_BLOCKED;
+    Metrics_OnComplete(self->pid, (uint16_t)tick_count, self->burst_run);
     self->burst_run = 0;          /* this burst is finished */
 
     SREG = sreg;
