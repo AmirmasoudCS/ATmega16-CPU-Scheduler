@@ -64,7 +64,7 @@ void Metrics_OnComplete(uint8_t pid, uint16_t tick, uint16_t run_ticks)
 
 void Metrics_Get(uint8_t pid, Metrics *out)
 {
-    Record copy = {0};
+    static Record copy;     /* static: keeps it off small task stacks */
     Record *r = Find(pid);
 
     uint8_t sreg = SREG;
@@ -72,6 +72,8 @@ void Metrics_Get(uint8_t pid, Metrics *out)
 
     if (r)
         copy = *r;
+    else
+        copy.jobs = copy.waiting = copy.turnaround = copy.response = 0;
 
     SREG = sreg;
 
